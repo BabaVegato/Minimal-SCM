@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+data/
+runs/
+OAR/
+*.out
+*.err
+*.pt
+*.pth
+*.ckpt
