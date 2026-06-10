@@ -42,10 +42,7 @@ DEVICE="${DEVICE:-auto}"
 NUM_MODULES="${NUM_MODULES:-4}"
 ROUTING_LAYERS="${ROUTING_LAYERS:-fc2}"
 ALPHA="${ALPHA:-0.1}"
-GAMMA="${GAMMA:-0.3}"
-GAUSSIAN_TEMP="${GAUSSIAN_TEMP:-1.0}"
 GAUSSIAN_BUDGET_FACTOR="${GAUSSIAN_BUDGET_FACTOR:-1.25}"
-GAUSSIAN_WIDTH_TEMP="${GAUSSIAN_WIDTH_TEMP:-1.0}"
 EVAL_EVERY_EPOCHS="${EVAL_EVERY_EPOCHS:-10}"
 DENSE_TRAINING="${DENSE_TRAINING:-0}"
 MAKE_FIGURES="${MAKE_FIGURES:-1}"
@@ -93,8 +90,8 @@ TRAIN_TAG="trainTop1"
 if [ "$DENSE_TRAINING" -eq 1 ]; then
     TRAIN_TAG="trainDense"
 fi
-GAUSS_TAG="gmod_ring_gt${GAUSSIAN_TEMP}_gbf${GAUSSIAN_BUDGET_FACTOR}_gwt${GAUSSIAN_WIDTH_TEMP}"
-RUN_NAME="softmoe_top1_${TRAIN_TAG}_${GAUSS_TAG}_a${ALPHA}_g${GAMMA}_${LAYER_TAG}_scaled_cnn_seed${SEED}_bs${BATCH_SIZE}_ep${EPOCHS}_mod${NUM_MODULES}"
+GAUSS_TAG="gmod_ring_gbf${GAUSSIAN_BUDGET_FACTOR}"
+RUN_NAME="softmoe_top1_${TRAIN_TAG}_${GAUSS_TAG}_a${ALPHA}_${LAYER_TAG}_scaled_cnn_seed${SEED}_bs${BATCH_SIZE}_ep${EPOCHS}_mod${NUM_MODULES}"
 RUN_DIR="$RESULTS_ROOT/$RUN_NAME"
 
 if [ "$RESUME_IF_DONE" -eq 1 ] && [ -f "$RUN_DIR/results.json" ]; then
@@ -124,10 +121,7 @@ ARGS=(
     --num-modules "$NUM_MODULES"
     --routing-layers "${ROUTING_LAYER_ARGS[@]}"
     --alpha "$ALPHA"
-    --gamma "$GAMMA"
-    --gaussian-temperature "$GAUSSIAN_TEMP"
     --gaussian-sigma-budget-factor "$GAUSSIAN_BUDGET_FACTOR"
-    --gaussian-width-temperature "$GAUSSIAN_WIDTH_TEMP"
     --eval-every-epochs "$EVAL_EVERY_EPOCHS"
     --eval-modes dense sparse_top1
 )
@@ -156,8 +150,8 @@ echo "Epochs/batch/lr: $EPOCHS / $BATCH_SIZE / $LR"
 echo "Seed: $SEED"
 echo "Routing layers: ${ROUTING_LAYER_ARGS[*]}"
 echo "Modules: $NUM_MODULES"
-echo "Alpha/gamma: $ALPHA / $GAMMA"
-echo "Gaussian: T=$GAUSSIAN_TEMP budget=$GAUSSIAN_BUDGET_FACTOR width_T=$GAUSSIAN_WIDTH_TEMP"
+echo "Alpha: $ALPHA"
+echo "Gaussian ring budget: $GAUSSIAN_BUDGET_FACTOR"
 echo "Train path: $TRAIN_TAG"
 echo "============================================================"
 

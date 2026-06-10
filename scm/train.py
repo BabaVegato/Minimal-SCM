@@ -4,19 +4,19 @@ import argparse
 import json
 import math
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional
+from typing import Dict, Iterable, List
 
 import torch
 import torch.nn as nn
 
 from .data import build_loaders
-from .model import (
+from .modular import (
+    GAUSSIAN_SIGMA_BUDGET_FACTOR,
     MODULAR_LAYER_NAMES,
-    ScaledCNNSCM,
-    parameter_counts,
-    set_seed,
+    ROUTING_TEMPERATURE,
     validate_layers,
 )
+from .model import ScaledCNNSCM, parameter_counts, set_seed
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -51,24 +51,15 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--routing-layers", nargs="+", default=["fc2"])
     parser.add_argument("--alpha", type=float, default=0.1)
     parser.add_argument(
-        "--gamma",
-        "--temperature",
-        dest="routing_temperature",
-        type=float,
-        default=0.3,
-        help="SCM routing softmax temperature.",
-    )
-    parser.add_argument("--warmup-epochs", type=int, default=0)
-    parser.add_argument(
         "--dense-training",
         action="store_true",
         help="Disable top-1 training masks while keeping the routing loss.",
     )
-
-    parser.add_argument("--gaussian-temperature", type=float, default=1.0)
-    parser.add_argument("--gaussian-temperature-final", type=float, default=None)
-    parser.add_argument("--gaussian-sigma-budget-factor", type=float, default=1.25)
-    parser.add_argument("--gaussian-width-temperature", type=float, default=1.0)
+    parser.add_argument(
+        "--gaussian-sigma-budget-factor",
+        type=float,
+        default=GAUSSIAN_SIGMA_BUDGET_FACTOR,
+    )
 
     parser.add_argument(
         "--eval-modes",
@@ -86,34 +77,14 @@ def resolve_device(name: str) -> torch.device:
     return torch.device(name)
 
 
-def resolve_gaussian_temperature(
-    epoch: int,
-    epochs: int,
-    initial_temperature: float,
-    final_temperature: Optional[float],
-) -> float:
-    # Optional geometric interpolation lets us anneal the Gaussian mask
-    # temperature without changing the model definition.
-    if final_temperature is None:
-        return initial_temperature
-    if epochs <= 1:
-        return final_temperature
-    progress = float(epoch) / float(epochs - 1)
-    ratio = final_temperature / initial_temperature
-    return initial_temperature * (ratio ** progress)
-
-
 def build_model(args, num_classes: int) -> ScaledCNNSCM:
     routing_layers = validate_layers(args.routing_layers)
     return ScaledCNNSCM(
         num_classes=num_classes,
         hidden=args.hidden,
         num_modules=args.num_modules,
-        routing_temperature=args.routing_temperature,
         routing_layers=routing_layers,
-        gaussian_temperature=args.gaussian_temperature,
         gaussian_sigma_budget_factor=args.gaussian_sigma_budget_factor,
-        gaussian_width_temperature=args.gaussian_width_temperature,
         train_top1_masking=not args.dense_training,
     )
 
@@ -233,16 +204,7 @@ def train_one_epoch(
     args,
 ) -> Dict[str, float]:
     model.train()
-    # The Gaussian partition temperature can be constant or annealed per epoch.
     alpha_t = args.alpha
-    model.set_gaussian_temperature(
-        resolve_gaussian_temperature(
-            epoch,
-            args.epochs,
-            args.gaussian_temperature,
-            args.gaussian_temperature_final,
-        )
-    )
 
     total_ce = 0.0
     total_route = 0.0
@@ -349,11 +311,9 @@ def print_run_header(args, device: torch.device, num_classes: int, model: Scaled
     print(
         "SCM: "
         f"layers={args.routing_layers}, modules={args.num_modules}, "
-        f"alpha={args.alpha}, gamma={args.routing_temperature}, "
+        f"alpha={args.alpha}, gamma={ROUTING_TEMPERATURE}, "
         f"train_forward={'dense' if args.dense_training else 'top1'}, "
-        f"gaussian_ring=(T={args.gaussian_temperature}, "
-        f"budget={args.gaussian_sigma_budget_factor}, "
-        f"width_T={args.gaussian_width_temperature}), "
+        f"gaussian_ring=(budget={args.gaussian_sigma_budget_factor}), "
         f"classes={num_classes}"
     )
 

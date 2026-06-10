@@ -5,7 +5,8 @@ __all__ = ["GaussianModuleLayout", "SCMLinear", "ScaledCNNSCM"]
 
 def __getattr__(name):
     if name in __all__:
-        from .model import GaussianModuleLayout, SCMLinear, ScaledCNNSCM
+        from .model import ScaledCNNSCM
+        from .modular import GaussianModuleLayout, SCMLinear
 
         exports = {
             "GaussianModuleLayout": GaussianModuleLayout,

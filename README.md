@@ -40,12 +40,10 @@ The command-line defaults match the current scaled-CNN Gaussian-ring SCM recipe:
 | Batch size | `128` |
 | Optimizer | Adam |
 | Learning rate | `1e-3` |
-| Routing temperature / gamma | `0.3` |
+| Routing temperature / gamma | fixed at `0.3` in `scm/model.py` |
 | Routing loss weight / alpha | `0.1` |
 | Gaussian topology | fixed-center ring |
-| Gaussian temperature | `1.0` |
 | Gaussian sigma budget factor | `1.25` |
-| Gaussian width temperature | `1.0` |
 | Train forward path | top-1 sparse |
 | Eval modes | dense, sparse top-1 |
 
