@@ -15,6 +15,12 @@ experiment path. It is independent of the larger repository and keeps only:
 It does not include the old sweep machinery, baseline clustering, ResNet,
 learned-router controls, or broad analysis scripts.
 
+## Overview
+
+![Gaussian ring module specialization](assets/learned_fc2fc3_mod4_seed42_fc2_start_end_paper.png)
+
+![SCM overview diagram](assets/overview_diagram_scm.png)
+
 ## Install
 
 Python 3.9+ is recommended.
